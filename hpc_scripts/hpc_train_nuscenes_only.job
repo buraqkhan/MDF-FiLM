@@ -1,0 +1,50 @@
+#!/bin/bash
+#SBATCH --job-name="NuScenes-Only Baseline Training"
+#SBATCH --output=output/baseline_logs/nuscenes_only/train_%j.out
+#SBATCH --error=output/baseline_logs/nuscenes_only/train_%j.err
+#SBATCH --time=24:00:00
+#SBATCH --mem=250GB
+#SBATCH --partition=gpu
+#SBATCH --nodes=1
+#SBATCH --ntasks=4
+#SBATCH --ntasks-per-node=4
+#SBATCH --cpus-per-task=24
+#SBATCH --gpus-per-task=1
+#SBATCH --hint=nomultithread
+#SBATCH -w pegasus2
+#SBATCH -A bolt
+
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=buraq@ut.ee
+
+# Single-dataset baseline: NuScenes only, MDF-compatible architecture
+# 256ch backbone, 3 classes, 4 features, unified voxel/range
+
+module load miniconda3
+source activate opcdet
+module load cuda/11.7.0
+unset PYTHONPATH
+
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export NCCL_DEBUG=INFO
+
+REPO_DIR=/gpfs/helios/home/buraq/OpenPCDet
+
+cd ${REPO_DIR}/tools
+
+mkdir -p ${REPO_DIR}/output/baseline_logs/nuscenes_only
+
+echo "Starting NuScenes-Only Baseline Training (MDF architecture)..."
+echo "Config: MDF/waymo_nusc/voxelnext_nuscenes_only.yaml"
+echo "Architecture: 256ch backbone, 3 classes, 4 features, 20 epochs"
+date
+
+srun python -u train.py \
+    --launcher slurm \
+    --tcp_port 8005 \
+    --cfg_file cfgs/MDF/waymo_nusc/voxelnext_nuscenes_only.yaml \
+    --batch_size 24 \
+    --extra_tag nuscenes_only_baseline
+
+echo "NuScenes-Only Baseline Training finished."
+date

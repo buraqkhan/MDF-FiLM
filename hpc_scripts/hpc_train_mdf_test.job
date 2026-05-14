@@ -1,0 +1,39 @@
+#!/bin/bash
+#SBATCH --job-name="MDF VoxelNeXt Test Run"
+#SBATCH --output=output/mdf_logs/mdf_test_%j.out
+#SBATCH --error=output/mdf_logs/mdf_test_%j.err
+#SBATCH --time=01:00:00
+#SBATCH --mem=64GB
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:a100-40g:1
+
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=buraq@ut.ee
+
+# MDF Test Run - 1 epoch, small batch to verify setup
+# This is a sanity check before full training
+
+module load miniconda3
+source activate opcdet
+
+module load cuda/11.7.0
+
+# Set the repository path on HPC
+REPO_DIR=/gpfs/helios/home/buraq/OpenPCDet
+
+cd ${REPO_DIR}/tools
+
+echo "Starting MDF Test Run..."
+echo "Config: MDF/waymo_nusc/voxelnext_mdf.yaml"
+echo "Epochs: 1, Batch size: 2"
+date
+
+srun python train_mdf.py \
+    --cfg_file ${REPO_DIR}/tools/cfgs/MDF/waymo_nusc/voxelnext_mdf.yaml \
+    --batch_size 2 \
+    --epochs 1 \
+    --workers 2 \
+    --extra_tag mdf_test
+
+echo "MDF Test Run finished."
+date

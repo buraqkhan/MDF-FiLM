@@ -1,0 +1,51 @@
+#!/bin/bash
+#SBATCH --job-name="MDF VoxelNeXt Training"
+#SBATCH --output=output/mdf_logs/mdf_train_%j.out
+#SBATCH --error=output/mdf_logs/mdf_train_%j.err
+#SBATCH --time=24:00:00
+#SBATCH --mem=120GB
+#SBATCH --partition=gpu
+#SBATCH --nodes=1
+#SBATCH --ntasks=3
+#SBATCH --ntasks-per-node=3
+#SBATCH --cpus-per-task=24
+#SBATCH --gpus-per-task=1
+#SBATCH --hint=nomultithread
+#SBATCH -w pegasus
+#SBATCH -A bolt
+
+
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=buraq@ut.ee
+
+# MDF Full Training - Waymo (20%) + NuScenes
+# VoxelNeXt with 6 classes, 12 epochs (as per config)
+
+module load miniconda3
+source activate opcdet
+
+module load cuda/11.7.0
+
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export NCCL_DEBUG=INFO
+
+# Set the repository path on HPC
+REPO_DIR=/gpfs/helios/home/buraq/OpenPCDet
+
+cd ${REPO_DIR}/tools
+
+echo "Starting MDF Full Training..."
+echo "Config: MDF/waymo_nusc/voxelnext_mdf.yaml"
+echo "Datasets: Waymo (20%) + NuScenes"
+echo "Classes: Vehicle, Pedestrian, Cyclist, car, pedestrian, bicycle"
+date
+
+srun python train_mdf.py \
+    --launcher slurm \
+    --tcp_port 8002 \
+    --cfg_file ${REPO_DIR}/tools/cfgs/MDF/waymo_nusc/voxelnext_mdf.yaml \
+    --batch_size 18 \
+    --extra_tag mdf_waymo_nusc
+
+echo "MDF Training finished."
+date

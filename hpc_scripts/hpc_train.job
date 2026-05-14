@@ -1,0 +1,22 @@
+#!/bin/bash
+#SBATCH --job-name="OpenPCDet VoxelNext training - 20 epochs"
+#SBATCH --output=output/eval_logs/train_%j.out
+#SBATCH --error=output/eval_logs/train_%j.err
+#SBATCH --time=08:00:00
+#SBATCH --mem=64GB
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:a100-40g:1
+
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=buraq@ut.ee
+
+
+module load miniconda3
+source activate opcdet
+
+module load cuda/11.7.0
+cd tools
+srun python train.py --cfg_file /gpfs/helios/home/buraq/OpenPCDet/tools/cfgs/nuscenes_models/cbgs_voxel0075_voxelnext.yaml --batch_size 8 --epochs 20
+
+echo "Job finished."
+date

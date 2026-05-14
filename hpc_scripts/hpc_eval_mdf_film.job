@@ -1,0 +1,48 @@
+#!/bin/bash
+#SBATCH --job-name="FiLM MDF Eval NuSc"
+#SBATCH --output=output/mdf_logs/exp_4/film_eval_nusc_%j.out
+#SBATCH --error=output/mdf_logs/exp_4/film_eval_nusc_%j.err
+#SBATCH --time=8:00:00
+#SBATCH --mem=250GB
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:a100-80g:1
+
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=buraq@ut.ee
+
+# FiLM MDF Evaluation - NuScenes (all checkpoints)
+# Usage: sbatch hpc_eval_mdf_film.job
+
+module load miniconda3
+source activate opcdet
+module load cuda/11.7.0
+# Prevent spack Python packages from overriding conda's numpy
+unset PYTHONPATH
+
+# Set the repository path on HPC
+REPO_DIR=/gpfs/helios/home/buraq/OpenPCDet
+
+# --- Configuration ---
+CFG_FILE=cfgs/MDF/waymo_nusc/voxelnext_mdf_film.yaml
+CKPT_DIR=${REPO_DIR}/output/cfgs/MDF/waymo_nusc/voxelnext_mdf_film/film_mdf_waymo_nusc_experiment_4/ckpt
+EXTRA_TAG=film_mdf_waymo_nusc_experiment_4
+# ---------------------
+
+cd ${REPO_DIR}/tools
+
+echo "Starting FiLM MDF Evaluation - NuScenes (all checkpoints)..."
+echo "Config: ${CFG_FILE}"
+echo "Checkpoint dir: ${CKPT_DIR}"
+date
+
+srun python test_mdf.py \
+    --cfg_file ${CFG_FILE} \
+    --ckpt_dir ${CKPT_DIR} \
+    --source_1 2 \
+    --extra_tag ${EXTRA_TAG} \
+    --eval_all \
+    --eval_tag nuscenes \
+    --max_waiting_mins 1
+
+echo "FiLM MDF NuScenes Evaluation finished."
+date

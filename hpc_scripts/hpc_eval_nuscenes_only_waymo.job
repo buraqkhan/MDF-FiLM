@@ -1,0 +1,44 @@
+#!/bin/bash
+#SBATCH --job-name="Eval NuSc-Only on Waymo"
+#SBATCH --output=output/baseline_logs/nuscenes_only/eval_waymo_%j.out
+#SBATCH --error=output/baseline_logs/nuscenes_only/eval_waymo_%j.err
+#SBATCH --time=12:00:00
+#SBATCH --mem=120GB
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:a100-40g:1
+
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=buraq@ut.ee
+
+# Evaluate NuScenes-only baseline on Waymo val set (cross-dataset)
+
+module load miniconda3
+source activate opcdet
+module load cuda/11.7.0
+unset PYTHONPATH
+
+REPO_DIR=/gpfs/helios/home/buraq/OpenPCDet
+
+# --- Configuration ---
+CFG_FILE=cfgs/MDF/waymo_nusc/voxelnext_crosseval.yaml
+CKPT_DIR=${REPO_DIR}/output/MDF/waymo_nusc/voxelnext_nuscenes_only/nuscenes_only_baseline/ckpt/latest_model.pth
+EXTRA_TAG=nuscenes_only_baseline
+# ---------------------
+
+cd ${REPO_DIR}/tools
+
+echo "Starting NuScenes-Only Baseline Evaluation on Waymo (cross-dataset)..."
+echo "Config: ${CFG_FILE}"
+echo "Checkpoint dir: ${CKPT_DIR}"
+date
+
+srun python test_mdf.py \
+    --cfg_file ${CFG_FILE} \
+    --ckpt ${CKPT_DIR} \
+    --source_1 1 \
+    --extra_tag ${EXTRA_TAG} \
+    --eval_tag waymo \
+    --max_waiting_mins 1
+
+echo "NuScenes-Only on Waymo Evaluation finished."
+date

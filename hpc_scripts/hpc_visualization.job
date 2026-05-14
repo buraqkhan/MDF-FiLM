@@ -1,0 +1,23 @@
+#!/bin/bash
+#SBATCH --job-name="OpenPCDet VoxelNext visualization"
+#SBATCH --output=output/vis_log/vis_%j.out
+#SBATCH --error=output/vis_logs/vis_%j.err
+#SBATCH --time=01:00:00
+#SBATCH --mem=64GB
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:a100-80g:1
+
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=buraq@ut.ee
+
+
+module load miniconda3
+source activate opcdet
+
+module load cuda/11.7.0
+cd tools
+srun python visual_utils/visualize_o3d_results.py --cfg-file /gpfs/helios/home/buraq/OpenPCDet/tools/cfgs/nuscenes_models/cbgs_voxel0075_voxelnext.yaml --result-path /gpfs/helios/home/buraq/OpenPCDet/output/gpfs/helios/home/buraq/OpenPCDet/tools/cfgs/nuscenes_models/cbgs_voxel0075_voxelnext/default/eval/eval_all_default/default/epoch_1/val/result.pkl
+
+
+echo "Job finished."
+date

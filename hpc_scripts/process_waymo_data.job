@@ -1,0 +1,30 @@
+#!/bin/bash
+#SBATCH --job-name="Process Waymo Data"
+#SBATCH --output="output/data_config/waymo_process_%j.out"
+#SBATCH --error=output/data_config/waymo_process_%j.out.err
+#SBATCH --time=24:00:00
+#SBATCH --mem=120GB
+#SBATCH --cpus-per-task=32
+
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=buraq@ut.ee
+
+echo "Starting Waymo processing job..."
+
+module load miniconda3
+source /gpfs/helios/home/buraq/OpenPCDet/.venv_waymo_proc/bin/activate
+
+export CUDA_VISIBLE_DEVICES=""
+export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-8}
+export MKL_NUM_THREADS=${SLURM_CPUS_PER_TASK:-8}
+export OPENBLAS_NUM_THREADS=${SLURM_CPUS_PER_TASK:-8}
+export PYTHONUNBUFFERED=1
+
+cd /gpfs/helios/home/buraq/OpenPCDet
+export PYTHONPATH=/gpfs/helios/home/buraq/OpenPCDet:$PYTHONPATH
+
+srun python -m pcdet.datasets.waymo.waymo_dataset --func create_waymo_infos \
+    --cfg_file tools/cfgs/dataset_configs/waymo_dataset_multiframe.yaml
+
+echo "Job finished."
+date

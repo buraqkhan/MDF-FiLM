@@ -1,0 +1,46 @@
+#!/bin/bash
+#SBATCH --job-name="Eval Waymo-Only on Waymo"
+#SBATCH --output=output/baseline_logs/waymo_only/eval_waymo_%j.out
+#SBATCH --error=output/baseline_logs/waymo_only/eval_waymo_%j.err
+#SBATCH --time=24:00:00
+#SBATCH --mem=250GB
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:a100-80g:1
+
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=buraq@ut.ee
+
+# Evaluate Waymo-only baseline on Waymo val set
+
+module load miniconda3
+source activate opcdet
+module load cuda/11.7.0
+unset PYTHONPATH
+
+REPO_DIR=/gpfs/helios/home/buraq/OpenPCDet
+
+# --- Configuration ---
+CFG_FILE=cfgs/MDF/waymo_nusc/voxelnext_crosseval.yaml
+CKPT_DIR=${REPO_DIR}/output/MDF/waymo_nusc/voxelnext_waymo_only/waymo_only_baseline/ckpt
+EXTRA_TAG=waymo_only_baseline
+# ---------------------
+
+cd ${REPO_DIR}/tools
+
+echo "Starting Waymo-Only Baseline Evaluation on Waymo..."
+echo "Config: ${CFG_FILE}"
+echo "Checkpoint dir: ${CKPT_DIR}"
+date
+
+srun python test_mdf.py \
+    --cfg_file ${CFG_FILE} \
+    --ckpt_dir ${CKPT_DIR} \
+    --source_1 1 \
+    --extra_tag ${EXTRA_TAG} \
+    --eval_all \
+    --eval_tag waymo \
+    --start_epoch 10 \
+    --max_waiting_mins 1
+
+echo "Waymo-Only on Waymo Evaluation finished."
+date

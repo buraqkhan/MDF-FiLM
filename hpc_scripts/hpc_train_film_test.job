@@ -1,0 +1,39 @@
+#!/bin/bash
+#SBATCH --job-name="FiLM MDF Test Run"
+#SBATCH --output=output/mdf_logs/film_test_%j.out
+#SBATCH --error=output/mdf_logs/film_test_%j.err
+#SBATCH --time=03:00:00
+#SBATCH --mem=120GB
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:a100-40g:1
+
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=buraq@ut.ee
+
+# FiLM MDF Test Run - 1 epoch, small batch to verify setup
+# Checks that lidar_meta flows through pipeline and FiLM layers train without error
+
+module load miniconda3
+source activate opcdet
+module load cuda/11.7.0
+# Prevent spack Python packages from overriding conda's numpy
+unset PYTHONPATH
+
+REPO_DIR=/gpfs/helios/home/buraq/OpenPCDet
+
+cd ${REPO_DIR}/tools
+
+echo "Starting FiLM MDF Test Run..."
+echo "Config: MDF/waymo_nusc/voxelnext_mdf_film.yaml"
+echo "Epochs: 1, Batch size: 2"
+date
+
+srun python train_mdf.py \
+    --cfg_file ${REPO_DIR}/tools/cfgs/MDF/waymo_nusc/voxelnext_mdf_film.yaml \
+    --batch_size 4 \
+    --epochs 1 \
+    --workers 2 \
+    --extra_tag film_test
+
+echo "FiLM MDF Test Run finished."
+date

@@ -1,0 +1,26 @@
+#!/bin/bash
+#SBATCH --job-name="Generate Waymo Data Config"
+#SBATCH --output="output/data_config/gen_log_%j.out"
+#SBATCH --time=06:00:00
+#SBATCH --mem=120GB
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:a100-40g:1
+
+
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=buraq@ut.ee
+
+echo "Starting config generation job..."
+
+module load miniconda3
+source /gpfs/helios/home/buraq/OpenPCDet/.venv_waymo/bin/activate
+
+module load cuda/11.7.0
+
+cd /gpfs/helios/home/buraq/OpenPCDet
+
+srun python -m pcdet.datasets.waymo.waymo_dataset --func create_waymo_infos \
+    --cfg_file tools/cfgs/dataset_configs/waymo_dataset_multiframe.yaml
+
+echo "Job finished."
+date

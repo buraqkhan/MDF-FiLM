@@ -1,0 +1,44 @@
+#!/bin/bash
+#SBATCH --job-name="NuScenes VoxelNeXt training"
+#SBATCH --output=output/nuscenes_voxelnext/train_%j.out
+#SBATCH --error=output/nuscenes_voxelnext/train_%j.err
+#SBATCH --time=24:00:00
+#SBATCH --partition=gpu
+#SBATCH --nodes=1
+#SBATCH --ntasks=3
+#SBATCH --ntasks-per-node=3
+#SBATCH --cpus-per-task=24
+#SBATCH --gpus-per-task=1
+#SBATCH --hint=nomultithread
+#SBATCH -w pegasus
+#SBATCH -A bolt
+
+#SBATCH --mem=120GB
+
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=buraq@ut.ee
+
+module load miniconda3
+source activate opcdet
+module load cuda/11.7.0
+
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export NCCL_DEBUG=INFO
+
+cd /gpfs/helios/home/buraq/OpenPCDet/tools
+
+mkdir -p /gpfs/helios/home/buraq/OpenPCDet/output/nuscenes_voxelnext
+
+echo "Starting NuScenes VoxelNeXt training."
+date
+
+srun python -u train.py \
+  --launcher slurm \
+  --tcp_port 8002 \
+  --cfg_file /gpfs/helios/home/buraq/OpenPCDet/tools/cfgs/nuscenes_models/cbgs_voxel0075_voxelnext.yaml \
+  --batch_size 24 \
+  --epochs 12 \
+  --extra_tag nuscenes_voxelnext
+
+echo "Job finished."
+date
